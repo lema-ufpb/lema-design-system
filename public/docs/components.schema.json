@@ -79,7 +79,7 @@
         "registryDependencies": {
           "type": "array",
           "items": { "type": "string" },
-          "description": "Other registry item names this component depends on (installed automatically by the shadcn/ds-sync CLI)."
+          "description": "Other registry item names this component depends on (installed automatically by the shadcn CLI)."
         },
         "files": {
           "type": "array",
