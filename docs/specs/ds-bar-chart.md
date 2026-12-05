@@ -17,13 +17,13 @@ _Componente de gráfico de barras (colunas) baseado em recharts. Suporta orienta
 
 ## Localização
 
-| Campo      | Valor                                                                                                                                                                                                |
-| ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Arquivo    | `components/ds/bar-chart.tsx`                                                                                                                                                                        |
-| data-slot  | `bar-chart`                                                                                                                                                                                          |
-| Tipo       | `registry:component`                                                                                                                                                                                 |
-| Categoria  | `Data Display`                                                                                                                                                                                       |
-| Depende de | `Skeleton` (shadcn/ui), `recharts` (Bar, BarChart, Brush, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis), `lucide-react` (BarChart2), `class-variance-authority`, `format-utils` |
+| Campo      | Valor                                                                                                                                                                                                                          |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Arquivo    | `components/ds/bar-chart.tsx`                                                                                                                                                                                                  |
+| data-slot  | `bar-chart`                                                                                                                                                                                                                    |
+| Tipo       | `registry:component`                                                                                                                                                                                                           |
+| Categoria  | `Data Display`                                                                                                                                                                                                                 |
+| Depende de | `Skeleton` (shadcn/ui), `recharts` (Bar, BarChart, Brush, CartesianGrid, Legend, ReferenceLine, Rectangle, ResponsiveContainer, Tooltip, XAxis, YAxis), `lucide-react` (BarChart2), `class-variance-authority`, `format-utils` |
 
 ---
 
@@ -92,6 +92,7 @@ _Sem variantes CVA com size/intent — usa props para orientação e altura._
 | `var(--chart-1..5)`       | fill das barras (cíclico)                                                                                 |
 | `var(--muted-foreground)` | brush handle lines                                                                                        |
 | `var(--card)`             | brush handle fill                                                                                         |
+| `var(--muted-foreground)` | linha de base em 0 (só com valores negativos), com opacidade reduzida                                     |
 | `var(--muted)`            | tooltip cursor                                                                                            |
 
 ---
@@ -113,12 +114,13 @@ _Sem variantes CVA com size/intent — usa props para orientação e altura._
 
 ## Comportamentos e estados
 
-| Estado              | Comportamento esperado                                                                                                                             |
-| ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `loading={true}`    | `<BarChartSkeleton>` com grid, eixos e barras simuladas via Skeleton. Dimensões baseadas na altura. Suporta orientação vertical/horizontal.        |
-| `data.length === 0` | Empty state com ícone `BarChart2` em círculo `bg-muted`, mensagens `UI_I18N[locale].emptyState.noData` e `.dataWillAppear`, borda `border-dashed`. |
-| `hiddenSeries`      | Toggle via legenda: séries ocultas com `opacity-40`; conjunto gerenciado por estado local `Set<string>`.                                           |
-| Overflow texto      | `truncate` aplicado nos labels dos eixos via SVG `text` (recharts).                                                                                |
+| Estado              | Comportamento esperado                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `loading={true}`    | `<BarChartSkeleton>` com grid, eixos e barras simuladas via Skeleton. Dimensões baseadas na altura. Suporta orientação vertical/horizontal.                                                                                                                                                                                                                                                                                                                                   |
+| Valores negativos   | Detectados automaticamente (nenhuma prop nova). O eixo de valores passa a incluir o 0 (`domain` = `[min(0, mín), max(0, máx)]`), uma linha de base em 0 separa positivos de negativos, `stacked` usa `stackOffset="sign"` (positivos acima, negativos abaixo) e o arredondamento vai na ponta externa de cada pilha, no sentido do sinal. Sem negativos o comportamento é o de antes (eixo a partir de 0). Use `valueFormatter` para mostrar o módulo nos ticks e no tooltip. |
+| `data.length === 0` | Empty state com ícone `BarChart2` em círculo `bg-muted`, mensagens `UI_I18N[locale].emptyState.noData` e `.dataWillAppear`, borda `border-dashed`.                                                                                                                                                                                                                                                                                                                            |
+| `hiddenSeries`      | Toggle via legenda: séries ocultas com `opacity-40`; conjunto gerenciado por estado local `Set<string>`.                                                                                                                                                                                                                                                                                                                                                                      |
+| Overflow texto      | `truncate` aplicado nos labels dos eixos via SVG `text` (recharts).                                                                                                                                                                                                                                                                                                                                                                                                           |
 
 ---
 
@@ -149,6 +151,8 @@ _Sem variantes CVA com size/intent — usa props para orientação e altura._
 - [x] `WithBrush` — Slider brush para seleção interativa de intervalo em 24 meses
 - [x] `WithBrushStacked` — Brush combinado com barras empilhadas
 - [x] `LocalePTBR` — Localização pt-BR com formatação de moeda BRL
+- [x] `NegativeValues` — Barras com valores negativos lado a lado (saldo mensal)
+- [x] `StackedDiverging` — Empilhado divergente: abertas acima do eixo, encerradas abaixo
 - [x] `Loading` — Estado de carregamento com skeleton animado (wave cascade)
 - [x] `EmptyState` — Estado vazio com placeholder de borda tracejada
 - [x] `LegendPositions` — Grid 2×2 comparando as 4 posições de legenda (top, right, bottom, left)

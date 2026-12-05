@@ -541,7 +541,6 @@ Use sempre o namespace \`@lema-ds/\`: o shadcn CLI resolve nomes sem namespace n
   2. \`npx shadcn@latest add @lema-ds/ds-<nome>\` instala o item e suas dependências (ex.: \`@lema-ds/ds-card-stat\`; primitivos: \`@lema-ds/button\`)
   3. \`npx shadcn@latest search @lema-ds --query <termo>\` e \`npx shadcn@latest view @lema-ds/<nome>\` para descobrir e inspecionar sem instalar
 - Sem registry configurado: \`npx shadcn@latest add https://ds.lema.ufpb.br/r/ds-<nome>.json\`
-- ds-sync (\`npm install -D @lema-ufpb/ds-sync\`): \`npx ds add <nome>\` instala qualquer item do catálogo acima, incluindo primitivos shadcn.
 `
 
 writeFileSync(join(ROOT, "storybook-static", "llms.txt"), llmsTxt, "utf-8")

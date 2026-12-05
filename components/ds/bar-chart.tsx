@@ -7,6 +7,8 @@ import {
   Brush,
   CartesianGrid,
   Legend,
+  ReferenceLine,
+  Rectangle,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -446,13 +448,15 @@ function BrushHandle(props: {
   )
 }
 
+type Radius = number | [number, number, number, number]
+
 function barRadius(
   orientation: BarOrientation,
   index: number,
   total: number,
   stacked: boolean,
   rounded: boolean
-): number | [number, number, number, number] {
+): Radius {
   if (!rounded) return 0
   // For stacked charts only the last bar in the stack gets rounded corners
   if (stacked && index < total - 1) return 0
@@ -460,6 +464,80 @@ function barRadius(
   return orientation === "vertical"
     ? [r, r, 0, 0] // top-left, top-right, bottom-right, bottom-left
     : [0, r, r, 0] // leading edge is the right side
+}
+
+// Rounds the outer end of a bar (up/right for positive values, down/left for
+// negative ones). recharts gives negative values a negative height/width and
+// <Rectangle> mirrors the corners of such rects, so the same corner array
+// ends up on the outer end for both signs.
+function signedRadius(orientation: BarOrientation): Radius {
+  const r = CORNER_RADIUS
+  return orientation === "vertical" ? [r, r, 0, 0] : [0, r, r, 0]
+}
+
+// "Nice" domain and ticks that always include 0, for data with negatives.
+// recharts does not nice a function/explicit domain, and ticks must land on 0.
+function niceAxis(
+  min: number,
+  max: number,
+  targetTicks = 5
+): { domain: [number, number]; ticks: number[] } {
+  const lo = Math.min(0, min)
+  const hi = Math.max(0, max)
+  const span = hi - lo || 1
+  const rough = span / (targetTicks - 1)
+  const magnitude = 10 ** Math.floor(Math.log10(rough))
+  const step =
+    [1, 2, 2.5, 5, 10].map((m) => m * magnitude).find((c) => c >= rough) ??
+    10 * magnitude
+  const start = Math.floor(lo / step) * step
+  const end = Math.ceil(hi / step) * step
+  const ticks: number[] = []
+  for (let v = start; v <= end + step / 2; v += step) {
+    ticks.push(Number(v.toFixed(10)))
+  }
+  return { domain: [start, end], ticks }
+}
+
+interface BarShapeProps {
+  x?: number
+  y?: number
+  width?: number
+  height?: number
+  fill?: string
+  payload?: Record<string, string | number>
+}
+
+/**
+ * Bar shape used when the data has negative values. Recharts' `radius` prop is
+ * per series, but with negative values the rounded end depends on each row's
+ * sign — and, when stacked, on whether the bar is the outermost of its stack.
+ */
+function renderSignedBar(
+  props: BarShapeProps,
+  dataKey: string,
+  orientation: BarOrientation,
+  rounded: boolean,
+  outermostKeys: (string | undefined)[] | null
+): React.ReactElement {
+  const value = Number(props.payload?.[dataKey] ?? 0)
+  const negative = value < 0
+  let radius: Radius = 0
+  if (rounded && value !== 0) {
+    const outermost =
+      outermostKeys === null || outermostKeys[negative ? 1 : 0] === dataKey
+    if (outermost) radius = signedRadius(orientation)
+  }
+  return (
+    <Rectangle
+      x={props.x}
+      y={props.y}
+      width={props.width}
+      height={props.height}
+      fill={props.fill}
+      radius={radius}
+    />
+  )
 }
 
 // ── BarChart ───────────────────────────────────────────────────────────────
@@ -588,6 +666,33 @@ export function BarChart({
   const keys = normalizeKeys(dataKeys)
   const stackId = stacked ? "stack" : undefined
 
+  // Negative values: the value axis must include 0 (recharts defaults to
+  // [0, auto], which clips them) and stacks need the "sign" offset.
+  const hasNegative = data.some((row) =>
+    keys.some((k) => Number(row[k.key]) < 0)
+  )
+  const visibleKeys = keys.filter((k) => !hiddenSeries.has(k.label ?? k.key))
+  let valueAxis: ReturnType<typeof niceAxis> | undefined
+  if (hasNegative) {
+    const extents = data.flatMap((row) => {
+      const values = visibleKeys.map((k) => Number(row[k.key]) || 0)
+      return stacked
+        ? [
+            values.filter((v) => v > 0).reduce((a, v) => a + v, 0),
+            values.filter((v) => v < 0).reduce((a, v) => a + v, 0),
+          ]
+        : values
+    })
+    valueAxis = niceAxis(Math.min(0, ...extents), Math.max(0, ...extents))
+  }
+  // Outermost series of each sign for a row: [positive, negative]
+  const outermostOf = (row: Record<string, string | number> | undefined) => {
+    const lastWith = (test: (v: number) => boolean) =>
+      [...visibleKeys].reverse().find((k) => test(Number(row?.[k.key] ?? 0)))
+        ?.key
+    return [lastWith((v) => v > 0), lastWith((v) => v < 0)]
+  }
+
   // recharts layout axis convention is inverted relative to user mental model
   const rechartsLayout =
     orientation === "horizontal" ? "vertical" : "horizontal"
@@ -641,6 +746,7 @@ export function BarChart({
           layout={rechartsLayout}
           margin={{ top: 4, right: 4, bottom: marginBottom, left: marginLeft }}
           barCategoryGap="30%"
+          stackOffset={stacked ? "sign" : undefined}
         >
           {showGrid && (
             <CartesianGrid
@@ -675,6 +781,8 @@ export function BarChart({
                 axisLine={false}
                 tickLine={false}
                 tickFormatter={fmt}
+                domain={valueAxis?.domain}
+                ticks={valueAxis?.ticks}
                 width={yAxisWidth}
                 label={
                   yAxisLabel
@@ -716,6 +824,8 @@ export function BarChart({
                 axisLine={false}
                 tickLine={false}
                 tickFormatter={fmt}
+                domain={valueAxis?.domain}
+                ticks={valueAxis?.ticks}
                 label={
                   xAxisLabel
                     ? {
@@ -728,6 +838,15 @@ export function BarChart({
                 }
               />
             </>
+          )}
+
+          {hasNegative && (
+            <ReferenceLine
+              {...(orientation === "vertical" ? { y: 0 } : { x: 0 })}
+              stroke="var(--muted-foreground)"
+              strokeOpacity={0.5}
+              data-slot="bar-chart-baseline"
+            />
           )}
 
           {showTooltip && (
@@ -756,13 +875,29 @@ export function BarChart({
               fill={k.color}
               stackId={stackId}
               barSize={barSize}
-              radius={barRadius(
-                orientation,
-                i,
-                keys.length,
-                stacked,
-                rounded ?? true
-              )}
+              radius={
+                hasNegative
+                  ? undefined
+                  : barRadius(
+                      orientation,
+                      i,
+                      keys.length,
+                      stacked,
+                      rounded ?? true
+                    )
+              }
+              shape={
+                hasNegative
+                  ? (p: BarShapeProps) =>
+                      renderSignedBar(
+                        p,
+                        k.key,
+                        orientation,
+                        rounded ?? true,
+                        stacked ? outermostOf(p.payload) : null
+                      )
+                  : undefined
+              }
               hide={hiddenSeries.has(k.label ?? k.key)}
             />
           ))}
