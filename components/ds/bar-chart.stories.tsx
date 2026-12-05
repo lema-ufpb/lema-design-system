@@ -1,5 +1,6 @@
 import * as React from "react"
 import type { Meta, StoryObj } from "@storybook/nextjs-vite"
+import { expect, waitFor, within } from "storybook/test"
 import { TrendingUp, Info } from "lucide-react"
 import { BarChart } from "@/components/ds/bar-chart"
 import { formatValue } from "@/lib/format-utils"
@@ -745,6 +746,80 @@ function LoadingDemo(props: React.ComponentProps<typeof BarChart>) {
       </div>
     </div>
   )
+}
+
+const monthlyBalance = [
+  { month: "Jan", balance: 12000 },
+  { month: "Feb", balance: -8000 },
+  { month: "Mar", balance: 15000 },
+  { month: "Apr", balance: -3000 },
+  { month: "May", balance: 9000 },
+  { month: "Jun", balance: -14000 },
+]
+
+const yearlyFlow = Array.from({ length: 8 }, (_, i) => ({
+  year: String(2018 + i),
+  opened: 20 + i * 14,
+  closed: -(3 + i * 2),
+}))
+
+export const NegativeValues: Story = {
+  parameters: {
+    docs: {
+      description: {
+        story:
+          "Negative values are detected automatically: the value axis includes 0, a baseline separates gains from losses, and each bar is rounded at its outer end (up for positive, down for negative).",
+      },
+    },
+  },
+  args: {
+    title: "Monthly Balance",
+    subtitle: "Gains above the baseline, losses below",
+    data: monthlyBalance,
+    dataKeys: [{ key: "balance", label: "Balance" }],
+    categoryKey: "month",
+    valueFormatter: formatUSD,
+    height: 280,
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    // The axis must include the negative range (it used to be clipped at 0).
+    await waitFor(() => expect(canvas.getByText("-$10K")).toBeInTheDocument())
+    await expect(canvas.getByText("$0")).toBeInTheDocument()
+  },
+}
+
+export const StackedDiverging: Story = {
+  parameters: {
+    docs: {
+      description: {
+        story:
+          "Diverging stack: with `stacked`, positive series stack above the baseline and negative ones below it. Use `valueFormatter` to show the absolute value on the ticks and tooltip.",
+      },
+    },
+  },
+  args: {
+    title: "Opened vs closed per year",
+    subtitle: "Opened above the axis, closed below",
+    data: yearlyFlow,
+    dataKeys: [
+      { key: "opened", label: "Opened", color: "var(--chart-1)" },
+      { key: "closed", label: "Closed", color: "var(--chart-5)" },
+    ],
+    categoryKey: "year",
+    stacked: true,
+    showLegend: true,
+    legendPosition: "top",
+    valueFormatter: (v: number) => String(Math.abs(v)),
+    height: 300,
+  },
+  play: async ({ canvasElement }) => {
+    // One rounded <path> per bar, each on its own side of the baseline.
+    await waitFor(() => {
+      const bars = canvasElement.querySelectorAll(".recharts-bar-rectangle")
+      expect(bars.length).toBe(16)
+    })
+  },
 }
 
 export const Loading: Story = {
