@@ -1,5 +1,24 @@
 # Changelog
 
+## [1.15.0](https://github.com/lema-ufpb/lema-design-system/compare/v1.14.4...v1.15.0) (2026-12-05)
+
+
+### ✨ Features
+
+* **bar-chart:** support negative values and diverging stacks ([efa4150](https://github.com/lema-ufpb/lema-design-system/commit/efa4150989370aa0cee73f29b6c7d9f65347920f))
+* **bar-chart:** support negative values and diverging stacks ([1a0f0e3](https://github.com/lema-ufpb/lema-design-system/commit/1a0f0e34833e7b2c23d2210722ea38ba4b9ad45f))
+
+
+### 🐛 Bug Fixes
+
+* **deps:** apply npm audit fix (typescript-eslint advisories) ([8e9cb48](https://github.com/lema-ufpb/lema-design-system/commit/8e9cb48b3e01b4d3a4dfb050657be3736a386c27))
+
+
+### 📚 Documentation
+
+* stop recommending ds-sync ([62cbb87](https://github.com/lema-ufpb/lema-design-system/commit/62cbb870dbcf361b6dcef64aafa6dfae143199cf))
+* stop recommending ds-sync ([58a3e89](https://github.com/lema-ufpb/lema-design-system/commit/58a3e89e07e89dd28a10df188cfa459633e00f3b))
+
 ## [1.14.4](https://github.com/lema-ufpb/lema-design-system/compare/v1.14.3...v1.14.4) (2026-11-26)
 
 
