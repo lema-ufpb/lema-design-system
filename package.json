@@ -79,7 +79,7 @@
     "eslint-config-next": "16.5.1",
     "eslint-plugin-storybook": "^11.0.3",
     "mockdate": "^3.0.5",
-    "msw": "^3.0.8",
+    "msw": "^3.0.10",
     "msw-storybook-addon": "^3.0.3",
     "playwright": "^1.65.1",
     "postcss": "^8",
