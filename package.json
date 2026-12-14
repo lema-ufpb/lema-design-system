@@ -81,7 +81,7 @@
     "mockdate": "^3.0.5",
     "msw": "^3.0.10",
     "msw-storybook-addon": "^3.0.3",
-    "playwright": "^1.65.1",
+    "playwright": "^1.66.0",
     "postcss": "^8",
     "prettier": "^3.10.2",
     "prettier-plugin-tailwindcss": "^0.8.1",
